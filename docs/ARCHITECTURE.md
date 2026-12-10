@@ -85,7 +85,16 @@ Box colours match the layer diagram: blue is ③ interface, green is ② use cas
 
 ## 5. Design decisions and trade-offs
 
-> **TH:** สิ่งที่เลือกทำ พร้อมข้อเสียที่ยอมรับและขั้นต่อไปที่ควรทำ เช่น model ของ database อยู่ใน domain เหมือน Go, ใช้ SQLAlchemy แบบ sync, คง error code ของ Go ไว้ทั้งที่สะกดผิด, test ของ backend run บน SQLite (เคยมี bug ที่เกิดเฉพาะบน PostgreSQL หลุดไป) และยังไม่มีกฎ password เหมือน Go
+> **TH:** สรุป 8 การตัดสินใจหลัก พร้อมข้อเสียและขั้นถัดไป:
+>
+> 1. **SQLAlchemy model อยู่ใน `domain/models`** (ตามต้นฉบับ Go ไม่ต้องเขียน mapping layer ซ้ำสำหรับ 3 table) → `domain` พึ่ง SQLAlchemy อยู่บ้าง ถ้าเอา strict ให้ใช้ plain dataclass แล้ว map ใน `interface/repositories`
+> 2. **ใช้ SQLAlchemy และ endpoint แบบ sync** (เรียบง่าย FastAPI ส่งไป run ใน thread pool ให้อัตโนมัติ) → ถ้า concurrency สูงมาก ค่อยเปลี่ยนเป็น async SQLAlchemy + `asyncpg`
+> 3. **ใช้ script `create_all()` ทำ migration** (เหมือน `AutoMigrate` ของ Go ไม่ต้องเพิ่ม tool) → แก้โครงสร้าง table เดิมไม่ได้ ถ้า schema เริ่มเปลี่ยนให้ใช้ Alembic
+> 4. **1 user มี active session ได้ 1 อัน** (1 row ใน `user_tokens` ต่อ user เหมือน Go) → login เครื่องที่ 2 จะดีดเครื่องแรกออก ถ้าจะรองรับหลายเครื่องต้องแยกตาราง `sessions`
+> 5. **คง Generic CRUD API ไว้พร้อม allow-list** (แต่ละ model ประกาศว่า expose ไหมและซ่อน field ไหน) → ยังไม่ตรวจ `user_permission` เหมือน Go ต้องเพิ่มการเช็กสิทธิ์ก่อนเปิด write endpoint
+> 6. **คง error code ของ Go ไว้ตรงทุกตัวอักษร** (รวมคำสะกดผิด `middlware-001`, `rotuer not found` เพื่อให้ client เดิมไม่พัง) → ค่อยแก้คำสะกดใน API v2
+> 7. **Backend test run บน in-memory SQLite** (เร็ว ไม่ต้องเปิด Docker) → SQLite ยืดหยุ่นกว่า PostgreSQL (เคยมี bug filter วันที่ผิดที่โผล่เฉพาะบน PostgreSQL) ขั้นถัดไป run API test กับ PostgreSQL จริงใน CI
+> 8. **ไม่มีกฎความยาวขั้นต่ำของ password** (เหมือน Go) → รับ string ว่าง `""` ได้ (บังคับแค่เพดาน 72 bytes ของ bcrypt) ขั้นถัดไปเพิ่มความยาวขั้นต่ำใน `UserRegisterRequest`
 
 | Decision | Why | Trade-off, or what I would do next |
 |---|---|---|
