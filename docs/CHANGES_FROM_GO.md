@@ -41,7 +41,7 @@ Every Go link below points to a fixed commit of the upstream repository ([`be30c
 
 ## 2. Issues found in the original
 
-> **TH:** สรุป 10 ข้อ เรียงจากผลกระทบมากไปน้อย (ข้อ 1 ถึง 4 ยืนยันแล้วด้วยการรัน code Go จริงบน PostgreSQL 15)
+> **TH:** สรุป 10 ข้อ เรียงจากผลกระทบมากไปน้อย (ข้อ 1 ถึง 4 ยืนยันแล้วด้วยการ run code Go จริงบน PostgreSQL 15)
 >
 > 1. user ที่ login แล้วอ่าน token ของ user ทุกคนได้ผ่าน `/data/user-tokens/` → ปิด endpoint นี้ และซ่อน field ลับทุกตัว
 > 2. ทุก request ไปที่ `/data` เปิด database connection pool ใหม่และไม่เคยปิด → สร้าง connection ครั้งเดียวตอนเริ่ม app

@@ -9,9 +9,9 @@ The original Go code (GoFiber + GORM) was forked and rewritten in Python (FastAP
 
 ## Run it (one command)
 
-> **TH:** ต้องมี Docker แล้วรันคำสั่งเดียว จากนั้นเปิด http://localhost:8080 เพื่อใช้หน้าเว็บ หรือ http://localhost:3000/docs เพื่อดูและลองเรียก API
+> **TH:** ต้องมี Docker และว่าง port 8080 (web UI), 3000 (API), 5432 (PostgreSQL), 27017 (MongoDB) แล้ว run คำสั่งเดียว จากนั้นเปิด http://localhost:8080 เพื่อใช้หน้าเว็บ หรือ http://localhost:3000/docs เพื่อดูและลองเรียก API
 
-Requires Docker. Ports `3000`, `5432`, `8080` and `27017` must be free.
+Requires Docker. Free ports needed: `8080` (web UI), `3000` (API), `5432` (PostgreSQL), `27017` (MongoDB).
 
 ```bash
 docker compose up --build
@@ -78,7 +78,7 @@ Details, with one request traced through the layers: [docs/ARCHITECTURE.md](docs
 
 ## Local development
 
-> **TH:** รัน API บนเครื่องโดยตรงเพื่อ dev (database ยังรันผ่าน Docker) และคำสั่งรัน test ทั้ง backend และ frontend
+> **TH:** run API บนเครื่องโดยตรงเพื่อ dev (database ยัง run ผ่าน Docker) และคำสั่ง run test ทั้ง backend และ frontend
 
 Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/). The project pins Python 3.13 in `.python-version`.
 

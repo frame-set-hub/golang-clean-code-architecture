@@ -52,7 +52,7 @@ Every error has the same shape as in the Go version:
 
 | `trace_id` | Status | When |
 |---|---|---|
-| `users-001` | `400` / `500` | Register: invalid body or email (`400`); email already exists (`500`, same as Go) |
+| `users-001` | `400` / `500` | Register: invalid body, email, or password > 72 bytes (`400`); email already exists (`500`, same as Go) |
 | `users-002` | `400` | Login: invalid body, unknown email or wrong password |
 | `users-003` | `400` | Refresh token: invalid body, or token invalid, expired or revoked |
 | `users-004` | `400` | Logout: invalid body, or token invalid, expired or revoked |

@@ -8,7 +8,7 @@ A small React app on top of the API: register, log in, view your profile, and br
 
 ## Run
 
-> **TH:** วิธีที่ง่ายที่สุดคือ `docker compose up --build` ที่ root แล้วเปิด http://localhost:8080 ถ้าจะ dev ให้รัน API ที่ port 3000 ก่อน แล้วรัน `npm run dev`
+> **TH:** วิธีที่ง่ายที่สุดคือ `docker compose up --build` ที่ root แล้วเปิด http://localhost:8080 ถ้าจะ dev ให้ run API ที่ port 3000 ก่อน แล้ว run `npm run dev`
 
 With the whole stack: `docker compose up --build` from the repository root, then open http://localhost:8080.
 
@@ -57,7 +57,7 @@ frontend/
 
 ## Tests
 
-> **TH:** test 12 ตัวครอบคลุม logic สำคัญของฝั่ง frontend: refresh token แล้วลองใหม่, login, register, ถูกพากลับไปหน้า login เมื่อยังไม่ได้ login, logout และ data browser ทุกตัว mock `fetch` จึงไม่ต้องรัน backend
+> **TH:** test 12 ตัวครอบคลุม logic สำคัญของฝั่ง frontend: refresh token แล้วลองใหม่, login, register, ถูกพากลับไปหน้า login เมื่อยังไม่ได้ login, logout และ data browser ทุกตัว mock `fetch` จึงไม่ต้อง run backend
 
 | File | What it checks |
 |---|---|

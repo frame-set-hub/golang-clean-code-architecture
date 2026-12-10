@@ -85,7 +85,7 @@ Box colours match the layer diagram: blue is ③ interface, green is ② use cas
 
 ## 5. Design decisions and trade-offs
 
-> **TH:** สิ่งที่เลือกทำ พร้อมข้อเสียที่ยอมรับและขั้นต่อไปที่ควรทำ เช่น model ของ database อยู่ใน domain เหมือน Go, ใช้ SQLAlchemy แบบ sync, คง error code ของ Go ไว้ทั้งที่สะกดผิด, test ของ backend รันบน SQLite (เคยมี bug ที่เกิดเฉพาะบน PostgreSQL หลุดไป) และยังไม่มีกฎ password เหมือน Go
+> **TH:** สิ่งที่เลือกทำ พร้อมข้อเสียที่ยอมรับและขั้นต่อไปที่ควรทำ เช่น model ของ database อยู่ใน domain เหมือน Go, ใช้ SQLAlchemy แบบ sync, คง error code ของ Go ไว้ทั้งที่สะกดผิด, test ของ backend run บน SQLite (เคยมี bug ที่เกิดเฉพาะบน PostgreSQL หลุดไป) และยังไม่มีกฎ password เหมือน Go
 
 | Decision | Why | Trade-off, or what I would do next |
 |---|---|---|
@@ -115,7 +115,7 @@ The frontend's data browser builds its columns and filters from the `data_schema
 
 ## 7. Tests
 
-> **TH:** test ทั้งหมดรันได้โดยไม่ต้องมี database: backend 30 ตัว (unit, usecase, api บน SQLite) และ frontend 12 ตัว (Vitest) นอกจากนี้ได้ทดสอบ end-to-end บน PostgreSQL 15 ผ่าน docker compose และใน browser จริงแล้ว
+> **TH:** test ทั้งหมด run ได้โดยไม่ต้องมี database: backend 30 ตัว (unit, usecase, api บน SQLite) และ frontend 12 ตัว (Vitest) นอกจากนี้ได้ทดสอบ end-to-end บน PostgreSQL 15 ผ่าน docker compose และใน browser จริงแล้ว
 
 | Suite | Folder | What it covers | Needs a database? |
 |---|---|---|---|
