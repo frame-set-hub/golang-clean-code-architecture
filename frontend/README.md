@@ -4,8 +4,6 @@ A small React app on top of the API: register, log in, view your profile, and br
 
 > **สรุปสั้น (TH):** web app ขนาดเล็กที่ต่อกับ API: สมัคร, login, ดู profile และเปิดดูข้อมูลผ่าน generic CRUD endpoint เขียนด้วย React + TypeScript มี test 12 ตัว และ refresh token ให้อัตโนมัติเมื่อ access token หมดอายุ
 
-![Data browser screen](../docs/images/data-browser.png)
-
 ## Run
 
 > **TH:** วิธีที่ง่ายที่สุดคือ `docker compose up --build` ที่ root แล้วเปิด http://localhost:8080 ถ้าจะ dev ให้ run API ที่ port 3000 ก่อน แล้ว run `npm run dev`
