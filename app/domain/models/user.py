@@ -91,7 +91,6 @@ class UserPermissionModel(Base):
     user_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("users.id", onupdate="CASCADE", ondelete="SET NULL"),
-        unique=True,
         index=True,
         nullable=True,
     )

@@ -387,6 +387,7 @@ def test_unhandled_exception_returns_structured_500() -> None:
 
 def test_user_tokens_unique_constraint_and_upsert_oauth(client: TestClient) -> None:
     assert UserTokenModel.__table__.c.user_id.unique is True
+    assert UserPermissionModel.__table__.c.user_id.unique is not True
 
     created = _register_user(client, email="unique@example.com")
     user_id = int(created["id"])

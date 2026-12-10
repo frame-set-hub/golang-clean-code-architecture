@@ -1,9 +1,10 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from fastapi import Depends, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pymongo.database import Database
 from sqlalchemy.orm import Session
 
 from app.config.crud_models import CRUD_MODELS
@@ -30,7 +31,7 @@ class IAppContainer(Protocol):
 
     def get_db_session(self) -> Iterator[Session]: ...
 
-    def get_mongo_database(self) -> object: ...
+    def get_mongo_database(self) -> Database[dict[str, Any]]: ...
 
 
 @dataclass(slots=True)

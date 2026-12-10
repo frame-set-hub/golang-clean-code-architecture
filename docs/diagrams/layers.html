@@ -2,7 +2,7 @@
 <!--
   Source of docs/images/architecture-layers.png.
   To regenerate: open this file in a browser and take a screenshot of the #diagram element at 2x.
-  Keep it in sync with the real imports: tests/unit/test_architecture_imports.py checks the domain and usecases rules.
+  Keep it in sync with the real imports: tests/unit/test_architecture_imports.py checks all layer and helper import rules.
 -->
 <html lang="en">
 <head>
@@ -84,8 +84,8 @@
   </div>
 
   <div class="legend">
-    <b>Dependency rule:</b> imports point inward only (④ → ③ → ② → ①). A unit test checks ① and ②.
-    <div class="th">import ได้จากนอกเข้าในเท่านั้น ห้ามย้อนออก และมี unit test บังคับกฎนี้สำหรับ ① และ ②</div>
+    <b>Dependency rule:</b> imports point inward only (④ → ③ → ② → ①). Unit tests enforce every layer and helper boundary.
+    <div class="th">import ได้จากนอกเข้าในเท่านั้น ห้ามย้อนออก และมี unit test บังคับกฎนี้ครบทุก layer และ helper</div>
   </div>
 
   <div class="helpers">

@@ -126,3 +126,20 @@ def test_jwt_consecutive_tokens_differ_within_same_second() -> None:
         audience=["user", "admin"],
     )
     assert decoded1["jti"] != decoded2["jti"]
+
+
+def test_jwt_parse_rejects_wrong_issuer() -> None:
+    service = _make_service()
+    wrong_iss_token = jwt.encode(
+        {
+            "claims": {"id": 1},
+            "iss": "other-app",
+            "sub": "access-token",
+            "aud": ["user", "admin"],
+            "exp": int(time.time()) + 60,
+        },
+        "super-secret-test-key-32-bytes-minimum!",
+        algorithm="HS256",
+    )
+    with pytest.raises(TokenError, match="parse token failed"):
+        service.parse_token(wrong_iss_token)

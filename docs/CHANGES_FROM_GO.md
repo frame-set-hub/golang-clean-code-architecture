@@ -36,7 +36,7 @@ Every Go link below points to a fixed commit of the upstream repository ([`be30c
 | `infrastructure/database/postgres/{connector.go,migration/main.go}` | `infrastructure/database/postgres/{connector,migrate}.py` | Engine and table creation |
 | `infrastructure/database/mongodb/connector.go` | `infrastructure/database/mongodb/connector.py` | MongoDB client |
 | `shared/authentication/JWTAuthentication.go` | `shared/authentication/jwt.py` | JWT signing and checking, bcrypt hashing |
-| `shared/{converter,utils}.go`, `shared/crud/*.go` | `shared/converter.py`, `shared/crud/{const,avro_schema}.py` | Slug conversion and schema generation |
+| `shared/{converter,utils}.go`, `shared/crud/*.go` | `shared/converter.py`, `shared/crud/avro_schema.py` | Slug conversion and schema generation |
 | `infrastructure/gofiber/docs/*` (swag output) | *(not needed)* | FastAPI generates the OpenAPI spec at `/docs` |
 
 ## 2. Issues found in the original

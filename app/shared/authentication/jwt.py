@@ -105,6 +105,7 @@ class JWTService(ITokenService):
                 self._secret_key,
                 algorithms=["HS256"],
                 audience=self.AUDIENCE,
+                issuer=self.issuer,
             )
         except jwt.ExpiredSignatureError as exc:
             raise TokenError("token had expired") from exc

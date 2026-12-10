@@ -1,3 +1,4 @@
+import hmac
 from abc import ABC, abstractmethod
 
 from app.domain.entities.user.request import (
@@ -35,10 +36,6 @@ class IUserUsecase(ABC):
     @abstractmethod
     def user_authentication(self, token: str) -> tuple[UserEntity, UserPermissionModel | None]:
         """Validate an access token against JWT claims and persisted token state."""
-
-    @abstractmethod
-    def get_user_profile(self, user_id: int) -> UserEntity:
-        """Fetch a user's public profile by id."""
 
 
 class UserUsecase(IUserUsecase):
@@ -89,7 +86,7 @@ class UserUsecase(IUserUsecase):
         user_id = payload.claims.id
 
         token_row = self._user_repository.find_one_oauth_by_user_id(user_id)
-        if token_row is None or token_row.refresh != request.refresh_token:
+        if token_row is None or not hmac.compare_digest(token_row.refresh, request.refresh_token):
             raise TokenError("user token not found")
 
         user_model = token_row.user or self._user_repository.get_user_by_id(user_id)
@@ -118,7 +115,7 @@ class UserUsecase(IUserUsecase):
         user_id = payload.claims.id
 
         token_row = self._user_repository.find_one_oauth_by_user_id(user_id)
-        if token_row is None or token_row.refresh != request.refresh_token:
+        if token_row is None or not hmac.compare_digest(token_row.refresh, request.refresh_token):
             raise TokenError("user token not found")
 
         self._user_repository.delete_oauth_by_user_id(user_id)
@@ -140,9 +137,3 @@ class UserUsecase(IUserUsecase):
 
         user_permission = self._user_repository.get_user_permission_by_user_id(user_id)
         return user_model.to_entity(), user_permission
-
-    def get_user_profile(self, user_id: int) -> UserEntity:
-        user_model = self._user_repository.get_user_by_id(user_id)
-        if user_model is None:
-            raise InvalidCredentialsError("user not found")
-        return user_model.to_entity()

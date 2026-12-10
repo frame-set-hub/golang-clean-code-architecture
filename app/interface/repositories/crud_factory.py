@@ -4,7 +4,7 @@ from typing import Any
 from pymongo.database import Database
 from sqlalchemy.orm import Session
 
-from app.domain.entities.crud.models import DatasourceType
+from app.domain.entities.crud.models import DatasourceType, ICRUDDataModel
 from app.domain.exceptions import EntityNotFoundError, UnsupportedDatasourceError
 from app.domain.repositories.crud import ICRUDRepository, ICRUDRepositoryFactory
 from app.interface.repositories.mongodb.crud_repository import MongoCRUDRepository
@@ -17,13 +17,13 @@ class CrudRepositoryFactory(ICRUDRepositoryFactory):
 
     def __init__(
         self,
-        models: Sequence[type[Any]],
+        models: Sequence[type[ICRUDDataModel]],
         postgres_session: Session | None = None,
         mongo_database: (
             Database[dict[str, Any]] | Callable[[], Database[dict[str, Any]]] | None
         ) = None,
     ) -> None:
-        self._model_map: dict[str, type[Any]] = {
+        self._model_map: dict[str, type[ICRUDDataModel]] = {
             to_crud_slug(model.table_name): model for model in models
         }
         self._postgres_session = postgres_session

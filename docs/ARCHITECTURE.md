@@ -6,7 +6,7 @@ This project follows the same Clean Architecture layout as the Go template it wa
 
 ## 1. The four layers
 
-> **TH:** กล่องข้างนอกห่อกล่องข้างใน code import ได้เฉพาะจาก layer ของตัวเองหรือ layer ที่อยู่ข้างใน ห้าม import ย้อนออกไปข้างนอก (มี unit test ตรวจกฎนี้ให้ layer ① และ ②) ส่วน `shared/` กับ `config/` เป็น helper ที่อยู่ด้านข้าง และ import แค่ ① domain
+> **TH:** กล่องข้างนอกห่อกล่องข้างใน code import ได้เฉพาะจาก layer ของตัวเองหรือ layer ที่อยู่ข้างใน ห้าม import ย้อนออกไปข้างนอก (มี unit test ตรวจกฎนี้ครบทุก layer และ helper) ส่วน `shared/` กับ `config/` เป็น helper ที่อยู่ด้านข้าง และ import แค่ ① domain
 
 ![The four layers: infrastructure wraps interface, which wraps usecases, which wraps domain](images/architecture-layers.png)
 
@@ -76,9 +76,9 @@ Box colours match the layer diagram: blue is ③ interface, green is ② use cas
 
 ## 4. Rules that keep the layers clean
 
-> **TH:** กฎ 4 ข้อที่ทำให้ layer แยกกันได้จริง: (1) มี test ตรวจ import ของ domain และ usecases (2) error ใน domain ไม่มี HTTP status code ปนอยู่ (3) use case รับ dependency ผ่าน constructor ทำให้ test ใช้ของปลอมแทน database ได้ (4) database connection สร้างครั้งเดียวต่อ process และสร้างตอนใช้งานครั้งแรก
+> **TH:** กฎ 4 ข้อที่ทำให้ layer แยกกันได้จริง: (1) มี test ตรวจ import ครบทุก layer และ helper (2) error ใน domain ไม่มี HTTP status code ปนอยู่ (3) use case รับ dependency ผ่าน constructor ทำให้ test ใช้ของปลอมแทน database ได้ (4) database connection สร้างครั้งเดียวต่อ process และสร้างตอนใช้งานครั้งแรก
 
-- **The dependency rule is tested.** [`tests/unit/test_architecture_imports.py`](../tests/unit/test_architecture_imports.py) parses every file in `app/domain` and `app/usecases` and fails if one imports an outer layer.
+- **The dependency rule is tested.** [`tests/unit/test_architecture_imports.py`](../tests/unit/test_architecture_imports.py) parses every file in `app/domain`, `app/usecases`, `app/interface`, `app/shared`, and `app/config` and fails if any module violates its import boundary.
 - **Errors carry no HTTP knowledge.** [`app/domain/exceptions.py`](../app/domain/exceptions.py) defines plain Python exceptions. Status codes and `trace_id` values are chosen in [`interface/handlers/fastapi/`](../app/interface/handlers/fastapi). One catch-all handler turns anything unexpected into `500 {"trace_id": "error", "message": "internal server error"}`.
 - **Dependencies are injected, not imported.** Use cases receive their repositories and services through their constructor. `create_app()` builds the shared services once, and FastAPI's `Depends` hands them to each request. Tests swap in SQLite or in-memory fakes the same way.
 - **Connections are created once and lazily.** One SQLAlchemy engine and one MongoDB client per process, opened on first use. The app starts even when a database is down. Each request gets its own session, closed when the request ends.
@@ -115,11 +115,11 @@ The frontend's data browser builds its columns and filters from the `data_schema
 
 ## 7. Tests
 
-> **TH:** test ทั้งหมดรันได้โดยไม่ต้องมี database: backend 26 ตัว (unit, usecase, api บน SQLite) และ frontend 12 ตัว (Vitest) นอกจากนี้ได้ทดสอบ end-to-end บน PostgreSQL 15 ผ่าน docker compose และใน browser จริงแล้ว
+> **TH:** test ทั้งหมดรันได้โดยไม่ต้องมี database: backend 30 ตัว (unit, usecase, api บน SQLite) และ frontend 12 ตัว (Vitest) นอกจากนี้ได้ทดสอบ end-to-end บน PostgreSQL 15 ผ่าน docker compose และใน browser จริงแล้ว
 
 | Suite | Folder | What it covers | Needs a database? |
 |---|---|---|---|
-| Unit (15) | [`tests/unit/`](../tests/unit) | JWT rules, bcrypt, slug and schema helpers, filter type and write-field checks, the architecture import rule | No |
+| Unit (19) | [`tests/unit/`](../tests/unit) | JWT rules, bcrypt, slug and schema helpers, filter type and write-field checks, the architecture import rules | No |
 | Use case (4) | [`tests/usecase/`](../tests/usecase) | Business rules with fake in-memory repositories; the MongoDB path (including write sanitization) with `mongomock` | No |
 | API (7) | [`tests/api/`](../tests/api) | Full HTTP flow: register, login, profile, refresh, logout, CRUD, token uniqueness, error formats | No (in-memory SQLite) |
 | Frontend (12) | [`frontend/src/test/`](../frontend/src/test) | Token refresh (including concurrent 401 guard) and retry in the API client; login and register pages; redirect to login without a session; logout; data browser (pagination, history reset, stale response guard) | No |

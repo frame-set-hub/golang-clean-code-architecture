@@ -17,19 +17,37 @@ def _imported_app_modules(py_file: Path) -> list[str]:
     return modules
 
 
-def test_domain_imports_nothing_from_outer_layers() -> None:
-    domain_dir = APP_ROOT / "domain"
-    for py_file in domain_dir.rglob("*.py"):
+def _assert_allowed_imports(subdir: str, allowed_prefixes: tuple[str, ...]) -> None:
+    target_dir = APP_ROOT / subdir
+    for py_file in target_dir.rglob("*.py"):
         for mod in _imported_app_modules(py_file):
-            assert mod.startswith("app.domain"), (
-                f"Domain file {py_file} must not import outer module {mod}"
+            allowed = any(
+                mod == prefix or mod.startswith(f"{prefix}.")
+                for prefix in allowed_prefixes
             )
+            assert allowed, (
+                f"{subdir} file {py_file} may only import {allowed_prefixes}, got {mod}"
+            )
+
+
+def test_domain_imports_nothing_from_outer_layers() -> None:
+    _assert_allowed_imports("domain", ("app.domain",))
 
 
 def test_usecases_import_only_domain_from_app() -> None:
-    usecases_dir = APP_ROOT / "usecases"
-    for py_file in usecases_dir.rglob("*.py"):
-        for mod in _imported_app_modules(py_file):
-            assert mod.startswith("app.domain") or mod.startswith("app.usecases"), (
-                f"Usecase file {py_file} must only import domain/usecases, got {mod}"
-            )
+    _assert_allowed_imports("usecases", ("app.domain", "app.usecases"))
+
+
+def test_interface_does_not_import_infrastructure() -> None:
+    _assert_allowed_imports(
+        "interface",
+        ("app.domain", "app.usecases", "app.interface", "app.shared", "app.config"),
+    )
+
+
+def test_shared_imports_only_domain_and_shared() -> None:
+    _assert_allowed_imports("shared", ("app.domain", "app.shared"))
+
+
+def test_config_imports_only_domain_and_config() -> None:
+    _assert_allowed_imports("config", ("app.domain", "app.config"))
