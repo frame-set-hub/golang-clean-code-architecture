@@ -1,13 +1,15 @@
-version: '3.1'
-
 services:
-
   db:
     image: postgres:15
     environment:
       POSTGRES_PASSWORD: golang-first-api
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   mongodb:
     image: mongo:6.0.8
@@ -17,3 +19,27 @@ services:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: golang-first-api
 
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 3000
+      APP_POSTGRES_DB_HOST: db
+      APP_MONGODB_DB_ATLAS_URI: mongodb://root:golang-first-api@mongodb:27017/?authMechanism=SCRAM-SHA-1&authSource=admin
+    depends_on:
+      db:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
+    command: >
+      sh -c "uv run --no-sync python -m app.infrastructure.database.postgres.migrate
+      && uv run --no-sync uvicorn app.infrastructure.fastapi.main:app --host 0.0.0.0 --port 3000"
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api

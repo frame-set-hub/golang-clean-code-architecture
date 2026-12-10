@@ -31,8 +31,26 @@ vendor
 /Godeps/
 /assets
 
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
 # Customs
 *.env*
+!.env.example
 .air*
 /tmp
 *.pem

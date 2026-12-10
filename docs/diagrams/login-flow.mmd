@@ -1,0 +1,27 @@
+%% Source of docs/images/login-flow.png (Mermaid). Any Mermaid renderer, e.g. https://mermaid.live, draws it.
+%% The PNG additionally colours the participant boxes by layer (blue = ③ interface, green = ② usecases) to match architecture-layers.png;
+%% a plain render shows the same diagram without those colours.
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "16px", "actorBkg": "#f3f4f6", "actorBorder": "#9ca3af", "noteBkgColor": "#fff8c5", "noteBorderColor": "#d4a72c"}, "sequence": {"mirrorActors": false, "actorMargin": 28, "width": 128}}}%%
+sequenceDiagram
+    actor C as Client
+    participant H as Router<br/>③ interface
+    participant U as UserUsecase<br/>② usecases
+    participant R as UserRepository<br/>③ interface
+    participant DB as PostgreSQL
+
+    C->>H: POST /users/login
+    Note over H: Depends() builds UserUsecase<br/>with PostgresUserRepository
+    H->>U: user_login(request)
+    U->>R: get_user_by_email()
+    R->>DB: SELECT users
+    R-->>U: UserModel or None
+    alt password OK
+        Note over U: sign access +<br/>refresh tokens
+        U->>R: upsert_oauth()
+        R->>DB: UPSERT user_tokens
+        U-->>H: UserLoginResponse
+        H-->>C: 200 user + tokens
+    else login failed
+        U-->>H: InvalidCredentialsError
+        H-->>C: 400 users-002
+    end

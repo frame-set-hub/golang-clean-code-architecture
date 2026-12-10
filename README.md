@@ -1,122 +1,101 @@
-## Golang Clean Code Architecture Template
+# Python Clean Architecture API (FastAPI)
 
-Go (Golang) Clean Architecture based on Reading Uncle Bob's Clean Architecture. This code using GoFiber, GORM and User registerm authentication feature.
+**A Python rewrite of [max38/golang-clean-code-architecture](https://github.com/max38/golang-clean-code-architecture).**
+The original Go code (GoFiber + GORM) was forked and rewritten in Python (FastAPI + SQLAlchemy). It keeps the same Clean Architecture layers and the same REST API, apart from a few documented details. A small React frontend is included as a bonus.
 
-## Installation
-1. Replace "github.com/max38/golang-clean-code-architecture" with "your module name"
-2. Copy or Change "env.template" file name to ".env" or ".env.dev"
-3. Check on code for loading config in these files
-```
-src/infrastructure/database/postgres/migration/main.go
-src/infrastructure/gofiber/main.go
-```
+> **สรุปสั้น (TH):** fork code ต้นแบบ Go Clean Architecture แล้วเขียนใหม่เป็น Python (FastAPI) โดยคงโครงสร้าง layer และ API เดิมไว้ (มีจุดต่างเล็กน้อยตามที่ระบุใน docs) ระหว่าง port ได้ตรวจ code ต้นฉบับทีละ file และแก้ bug/ช่องโหว่ที่พบ (ทุกข้อมี link ไปยังบรรทัดใน code Go) มี automated test และทำ Frontend (React) ต่อกับ API เป็น bonus run ทั้งระบบได้ด้วยคำสั่งเดียว
 
-4. Run Postgresql
-5. Migrate RDBMS
-6. Start web project
+![Data browser screen of the frontend](docs/images/data-browser.png)
 
+## Run it (one command)
 
-### run postgresql on docker
-```bash
-docker run -p 5432:5432 --name postgres-golang-first-api -e POSTGRES_PASSWORD=golang-first-api -d postgres:15
-```
-or docker compose
-```bash
-docker-compose up
-```
+> **TH:** ต้องมี Docker แล้วรันคำสั่งเดียว จากนั้นเปิด http://localhost:8080 เพื่อใช้หน้าเว็บ หรือ http://localhost:3000/docs เพื่อดูและลองเรียก API
 
-### Migrate RDBMS
-```bash
-go run src/infrastructure/database/postgres/migration/main.go
-```
-
-### start web project (Production)
+Requires Docker. Ports `3000`, `5432`, `8080` and `27017` must be free.
 
 ```bash
-go run src/infrastructure/gofiber/main.go
+docker compose up --build
 ```
 
+| Open | What you get |
+|---|---|
+| http://localhost:8080 | Web UI: register, log in, browse data |
+| http://localhost:3000/docs | Interactive API docs (Swagger UI) |
 
-# Template for every projdct
-## Project Structure
-```
-src
- |-config
- |-domain
-    |-entities
-    |-models
-    |-repositories
- |-infrastructure
-    |-aws_lambda
-    |-database
-    |-gofiber
- |-interface
-    |-handlers
-       |-gofiber
-    |-repositories
-       |-postgres
- |-shared
- |-usecases
-```
+## Where to read next
 
-## Install lib
+> **TH:** มีเวลา 1 นาที อ่านหน้านี้พอ / 5 นาที อ่าน [ARCHITECTURE.md](docs/ARCHITECTURE.md) (โครงสร้าง code) และ [CHANGES_FROM_GO.md](docs/CHANGES_FROM_GO.md) (ปัญหาที่เจอใน code Go และวิธีแก้) / ส่วน [API.md](docs/API.md) กับ [frontend/README.md](frontend/README.md) เป็น reference
 
-### REST API Lib
-```bash
-go get github.com/gofiber/fiber/v2
-```
+| If you have | Read |
+|---|---|
+| 1 minute | This page |
+| 5 minutes | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organised, with one request traced through every layer |
+| 5 minutes | [docs/CHANGES_FROM_GO.md](docs/CHANGES_FROM_GO.md): issues found in the original Go code, each linked to the exact line, and how they were fixed |
+| Reference | [docs/API.md](docs/API.md) (endpoints, error codes, settings) and [frontend/README.md](frontend/README.md) |
 
-### Generate Swagger Document
-1. Install follow this https://github.com/gofiber/swagger
-2. Go to ChatGPT and prompt with
-```
-Please generate Declarative Comments Format for Swagger Doc follow this gofiber code.
-"""<Handler Code>"""
-```
+## Highlights
 
-3. update Declarative Comments from ChatGPT to Handler
+> **TH:** โครงสร้าง layer เหมือนต้นฉบับ และมี test ตรวจกฎ import ของ layer ข้างใน / API เหมือนเดิมเกือบทั้งหมด / เจอและแก้ปัญหาในต้นฉบับ 10 ข้อ พร้อมหลักฐาน / มี test 38 ตัว (backend 26, frontend 12) และทดสอบ end-to-end บน PostgreSQL จริงแล้ว / มี frontend เป็น bonus
 
-4. Generate swagger.json
-```bash
-swag init -g src/infrastructure/gofiber/main.go -o src/infrastructure/gofiber/docs/
-```
+- **Same architecture as the original.** Four layers (domain, use cases, interface, infrastructure). Inner layers never import outer ones; a unit test enforces this for the domain and use-case layers.
+- **Same API contract.** Routes, JSON shapes and error codes match the Go version, except for a few small differences listed in [CHANGES_FROM_GO.md](docs/CHANGES_FROM_GO.md#small-differences-a-go-client-could-notice).
+- **Reviewed while porting.** The original Go code had issues, for example an endpoint that let any logged-in user read every user's login tokens. Each issue links to the Go line and, where one applies, to the test that covers the fix.
+- **Tested.** 26 backend tests and 12 frontend tests, all runnable without a database. The whole stack was also checked end-to-end on PostgreSQL 15 with Docker Compose.
+- **Bonus frontend.** React + TypeScript, with automatic access-token refresh.
 
-5. Go to localhost:3000/swagger/
+![API documentation generated by FastAPI](docs/images/swagger.png)
 
+## Tech stack
 
-### Configuration Lib
-```bash
-go get github.com/knadh/koanf/v2
-go get github.com/knadh/koanf/providers/file
-go get github.com/knadh/koanf/providers/env
-go get github.com/knadh/koanf/parsers/dotenv
-```
+> **TH:** เทียบ library ที่ต้นฉบับ Go ใช้ กับ library ฝั่ง Python ที่ใช้แทน
 
-### GORM
-```bash
-go get -u gorm.io/gorm
-go get -u gorm.io/driver/postgresql
+| | Original (Go) | This repo (Python) |
+|---|---|---|
+| Web framework | GoFiber | FastAPI |
+| SQL database / ORM | PostgreSQL / GORM | PostgreSQL / SQLAlchemy 2 |
+| MongoDB driver | mongo-go-driver | PyMongo |
+| Settings | koanf (`GOAPP_*`) | pydantic-settings (`APP_*`) |
+| Auth | golang-jwt + bcrypt | PyJWT + bcrypt |
+| API docs | swag (hand-written comments) | Generated by FastAPI (`/docs`) |
+| Tests | none | pytest (backend), Vitest (frontend) |
+| Frontend | none | React 18 + Vite + TypeScript |
+
+## Project layout
+
+> **TH:** code backend อยู่ใน `app/` แบ่งตาม layer ของ Clean Architecture (ดูรูปด้านล่าง) test ของ backend อยู่ใน `tests/` ส่วน frontend และ test ของมันอยู่ใน `frontend/`
+
+```text
+app/                 Backend code, split into Clean Architecture layers
+tests/               Backend tests: unit/, usecase/, api/ (26 tests)
+frontend/            React + TypeScript UI, with its own tests in src/test/ (12 tests)
+docs/                Architecture, changes from Go, API reference, diagrams
+docker-compose.yml   PostgreSQL + MongoDB + API + web UI
 ```
 
-### MongoDB
-if use mongodb
-```bash
-go get go.mongodb.org/mongo-driver
-go get go.mongodb.org/mongo-driver/mongo
-```
+![The four layers of the backend](docs/images/architecture-layers.png)
 
+Details, with one request traced through the layers: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## For Development
+## Local development
 
-### Install Gofiber cli
-follow this https://github.com/gofiber/cli
+> **TH:** รัน API บนเครื่องโดยตรงเพื่อ dev (database ยังรันผ่าน Docker) และคำสั่งรัน test ทั้ง backend และ frontend
 
-### start web project (Development)
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/). The project pins Python 3.13 in `.python-version`.
 
 ```bash
-fiber dev -t ./src/infrastructure/gofiber/main.go
+uv sync                                                    # install dependencies
+cp .env.example .env                                       # local settings
+docker compose up -d db mongodb                            # databases only
+uv run python -m app.infrastructure.database.postgres.migrate   # create tables
+uv run uvicorn app.infrastructure.fastapi.main:app --reload --port 3000   # API on http://127.0.0.1:3000
 ```
 
-### Add More Model
-1. Define in src/domain/models/xxxx.go
-2. Add Model at src/config/crudModels.go
+For the frontend dev server, see [frontend/README.md](frontend/README.md).
+
+### Tests
+
+```bash
+uv run pytest -q                      # 26 backend tests, no database needed
+uv run ruff check .                   # lint
+cd frontend && npm ci && npm test     # 12 frontend tests
+```

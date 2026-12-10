@@ -1,0 +1,97 @@
+<!doctype html>
+<!--
+  Source of docs/images/architecture-layers.png.
+  To regenerate: open this file in a browser and take a screenshot of the #diagram element at 2x.
+  Keep it in sync with the real imports: tests/unit/test_architecture_imports.py checks the domain and usecases rules.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clean Architecture layers</title>
+<style>
+  :root {
+    --ink: #1f2328;
+    --muted: #4b5563;
+    --infra-bg: #f3f4f6; --infra-bd: #9ca3af; --infra-tag: #4b5563;
+    --iface-bg: #e8f1ff; --iface-bd: #6b9cf0; --iface-tag: #1d4ed8;
+    --uc-bg: #e7f6ed;    --uc-bd: #4fae78;    --uc-tag: #15803d;
+    --dom-bg: #fff3d6;   --dom-bd: #e0a12b;   --dom-tag: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Thonburi", "Sukhumvit Set", "Noto Sans Thai", Helvetica, Arial, sans-serif;
+  }
+  #diagram { width: 900px; padding: 24px; background: #ffffff; }
+  .ring { border: 2px solid; border-radius: 18px; padding: 14px 18px 18px; }
+  .ring .ring { margin-top: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .title { font-size: 21px; font-weight: 700; letter-spacing: -0.2px; }
+  .path { font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); margin-left: 8px; }
+  .rule { font-size: 14px; font-weight: 600; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: #ffffffcc; border: 1px solid currentColor; }
+  .desc { font-size: 16px; margin-top: 6px; line-height: 1.35; }
+  .desc code, .helper code, .legend code { font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .th { font-size: 15px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .infra { background: var(--infra-bg); border-color: var(--infra-bd); } .infra > .head .rule { color: var(--infra-tag); }
+  .iface { background: var(--iface-bg); border-color: var(--iface-bd); } .iface > .head .rule { color: var(--iface-tag); }
+  .uc    { background: var(--uc-bg);    border-color: var(--uc-bd); }    .uc > .head .rule    { color: var(--uc-tag); }
+  .dom   { background: var(--dom-bg);   border-color: var(--dom-bd); }   .dom > .head .rule   { color: var(--dom-tag); }
+  .legend { margin-top: 16px; padding: 12px 16px; border-radius: 14px; background: #f6f8fa; border: 1px solid #d0d7de; font-size: 16px; line-height: 1.4; }
+  .legend b { font-weight: 700; }
+  .helpers { display: flex; gap: 14px; margin-top: 14px; }
+  .helper { flex: 1; border: 2px dashed #b6bcc4; border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; background: #ffffff; }
+  .helper .name { font: 700 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<div id="diagram">
+  <div class="ring infra">
+    <div class="head">
+      <div class="title">④ infrastructure<span class="path">app/infrastructure/</span></div>
+      <div class="rule">may import: all layers</div>
+    </div>
+    <div class="desc">Frameworks &amp; drivers: <code>create_app()</code>, database connectors, migration</div>
+    <div class="th">ประกอบ app ทั้งหมด และสร้าง connection ไป database</div>
+
+    <div class="ring iface">
+      <div class="head">
+        <div class="title">③ interface<span class="path">app/interface/</span></div>
+        <div class="rule">may import: ② ① shared/ config/</div>
+      </div>
+      <div class="desc">Adapters: FastAPI routers (HTTP), PostgreSQL / MongoDB repositories</div>
+      <div class="th">ตัวเชื่อมกับโลกภายนอก: รับ HTTP request และคุยกับ database จริง</div>
+
+      <div class="ring uc">
+        <div class="head">
+          <div class="title">② usecases<span class="path">app/usecases/</span></div>
+          <div class="rule">may import: ① only</div>
+        </div>
+        <div class="desc">Business rules: register, login, refresh token, logout, generic CRUD</div>
+        <div class="th">business rule ของระบบ: เรียก database ผ่าน interface เท่านั้น ไม่รู้จัก FastAPI และไม่เขียน SQL เอง</div>
+
+        <div class="ring dom">
+          <div class="head">
+            <div class="title">① domain<span class="path">app/domain/</span></div>
+            <div class="rule">may import: nothing</div>
+          </div>
+          <div class="desc">Core: entities, table models, interfaces (ports), domain errors</div>
+          <div class="th">แกนกลาง: นิยามข้อมูล, interface และ error ที่ทุก layer ใช้ร่วมกัน</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <b>Dependency rule:</b> imports point inward only (④ → ③ → ② → ①). A unit test checks ① and ②.
+    <div class="th">import ได้จากนอกเข้าในเท่านั้น ห้ามย้อนออก และมี unit test บังคับกฎนี้สำหรับ ① และ ②</div>
+  </div>
+
+  <div class="helpers">
+    <div class="helper"><span class="name">shared/</span> JWT and bcrypt implementations, slug and schema helpers. Imports ① only.</div>
+    <div class="helper"><span class="name">config/</span> Settings (<code>APP_*</code>) and the CRUD model registry. Imports ① only.</div>
+  </div>
+</div>
+</body>
+</html>
