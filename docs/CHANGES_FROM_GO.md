@@ -65,12 +65,16 @@ Ordered by impact. Under each issue, "Test" names the test that fails if the fix
 - **Fix:** each model declares `crud_exposed` and `hidden_fields`. `user-tokens` is not exposed, and `password`, `access` and `refresh` are never returned or filterable through the CRUD API.
 - **Test:** [`test_crud_users_permissions_and_hidden_user_tokens`][t-api]
 
+> **TH:** ใน Go ลงทะเบียน `user_tokens` ไว้ใน generic CRUD และ serialize field `access`/`refresh` ออก JSON ตรง ๆ ทำให้ user ใดก็ได้ที่ login แล้วเรียก `GET /api/v1/data/user-tokens/` ขโมย token ของทุกคนได้ (reproduce แล้ว: user ที่ 2 อ่าน access token ของ user แรกได้จริง) — แก้โดยให้แต่ละ model ประกาศ `crud_exposed` และ `hidden_fields` ปิด `user-tokens` และห้ามคืน/filter field `password`, `access`, `refresh`
+
 ### 2. Every data request opens a database connection pool that is never closed
 
 - **Where in Go:** each CRUD request creates a new use case ([crud.go#L38][g-crud-new]), which creates a new repository ([crudRepository.go#L28][g-factory]), which opens a new pool with `gorm.Open` ([postgres crudRepository.go#L22][g-pg-handler], [connector.go#L30][g-gorm-open]).
 - **Impact:** open connections grow with every `/data` request until PostgreSQL refuses new ones (its default limit is 100). Reproduced: 30 requests took the count from 3 to 33.
 - **Fix:** one database engine and one MongoDB client per process, created in `create_app()` ([`main.py`][p-main]). Each request borrows a session and returns it when the request ends. Measured: still 2 connections after 130 requests.
 - **Test:** none, because this is a property of the structure; checked with the measurement above.
+
+> **TH:** ทุก request ไปที่ `/data` ใน Go สร้าง use case → repository → `gorm.Open` pool ใหม่ทุกครั้งโดยไม่ปิด ทำให้ connection เพิ่มเรื่อย ๆ จนชน limit 100 ของ PostgreSQL (reproduce แล้ว: 30 request ทำให้ connection พุ่งจาก 3 เป็น 33) — แก้โดยสร้าง engine และ MongoDB client เดียวต่อ process ใน `create_app()` แล้วยืม/คืน session ราย request (วัดจริง: ยิง 130 request ยังนิ่งที่ 2 connection)
 
 ### 3. The PostgreSQL list reports the wrong total
 
@@ -79,12 +83,16 @@ Ordered by impact. Under each issue, "Test" names the test that fails if the fix
 - **Fix:** a separate `COUNT(*)` with the same filters.
 - **Test:** [`test_crud_users_permissions_and_hidden_user_tokens`][t-api] (3 users with page size 2 give 2 pages)
 
+> **TH:** ฝั่ง PostgreSQL ใน Go เอา `RowsAffected` (จำนวนแถวเฉพาะหน้านั้น) มาใส่เป็น `total_data` ต่างจากฝั่ง MongoDB ที่นับจริง ทำให้ `total_page` ไม่เคยเกิน 1 และแบ่งหน้าไม่ได้ (reproduce แล้ว: มี 2 user แต่ขอ `_pageSize=1` ได้ `total_data: 1, total_page: 1`) — แก้โดย query `COUNT(*)` แยกด้วย filter เดียวกัน
+
 ### 4. List filters are ignored
 
 - **Where in Go:** the list handler passes `nil` instead of the parsed query parameters ([crud.go#L77][g-nil-filter]).
 - **Impact:** filters such as `?email=...` are silently ignored. Reproduced: filtering on one user's email returned both users.
 - **Fix:** query parameters (except `_page` and `_pageSize`) become equality filters on visible columns. Values are type-checked, so `created_at=zzz` returns `400` instead of a database error.
 - **Test:** the same API test, and [`test_postgres_crud_coercion.py`][t-coerce]
+
+> **TH:** list handler ใน Go ส่ง `nil` เข้า use case แทน query parameter ที่ parse มา ทำให้ filter อย่าง `?email=...` ถูกเมินเงียบ ๆ (reproduce แล้ว: filter email เดียวแต่ได้กลับมาครบ 2 user) — แก้ให้นำ query parameter (ยกเว้น `_page`/`_pageSize`) มาเป็น equality filter บน column ที่เปิดเผย พร้อมตรวจชนิดข้อมูล (เช่น `created_at=zzz` ตอบ `400` แทน database error)
 
 ### 5. The refresh token expires together with the access token
 
@@ -93,12 +101,16 @@ Ordered by impact. Under each issue, "Test" names the test that fails if the fix
 - **Fix:** refresh tokens use `APP_JWT_REFRESH_EXPIRES`. A refreshed token keeps its original expiry, as in Go.
 - **Test:** [`test_jwt_sign_and_parse_access_and_refresh_claims`][t-jwt]
 
+> **TH:** ใน Go ดันเอาค่า `GOAPP_JWT_ACCESS_EXPIRES` มาตั้งอายุ refresh token ทำให้ค่า `GOAPP_JWT_REFRESH_EXPIRES` ไม่เคยถูกใช้ และ refresh token หมดอายุพร้อม access token (1 วันแทนที่จะเป็น 2 วัน) — แก้ให้ใช้ `APP_JWT_REFRESH_EXPIRES` โดยตอน refresh ยังคงวันหมดอายุเดิมเหมือน Go
+
 ### 6. Two imports break the dependency rule
 
 - **Where in Go:** the domain layer imports a use case ([application.go#L4][g-app-entity]), and the CRUD use case imports the interface layer ([crudUsecase.go#L6][g-crud-usecase]).
 - **Impact:** breaks the rule the template is built on, and the CRUD use case cannot be tested without real repositories.
 - **Fix:** the wiring moved to the infrastructure layer, and use cases receive interfaces through their constructor.
 - **Test:** [`test_architecture_imports.py`][t-arch]
+
+> **TH:** โครงสร้างต้นฉบับ Go ละเมิดกฎ Clean Architecture เอง 2 จุด คือ `domain` import `usecase` (`application.go`) และ `crudUsecase` import `interface` (`crudRepository`) ทำให้ unit test CRUD use case โดยไม่ต่อ DB จริงไม่ได้ — แก้โดยย้าย wiring ไป `infrastructure` และ inject interface ผ่าน constructor (มี `test_architecture_imports.py` คุมกฎครบทุก layer)
 
 ### 7. A duplicate email returns the raw database error
 
@@ -107,12 +119,16 @@ Ordered by impact. Under each issue, "Test" names the test that fails if the fix
 - **Fix:** the repository raises `DuplicateEmailError`, and the client gets `"email already exists"`. The status stays `500` for compatibility (see [section 3](#3-kept-on-purpose)).
 - **Test:** [`test_register_validation_and_duplicate_errors`][t-api]
 
+> **TH:** register handler ใน Go คืน error text ดิบจาก GORM กลับไปที่ client ตรง ๆ ทำให้หลุดชื่อ constraint และ SQLSTATE (`idx_users_email`, `SQLSTATE 23505`) — แก้ให้ repository raise `DuplicateEmailError` และตอบ `"email already exists"` โดยคง status `500` ไว้เพื่อความเข้ากันได้กับ Go
+
 ### 8. Two tokens signed in the same second are identical
 
 - **Where in Go:** the claims contain only the user id and timestamps ([JWTAuthentication.go#L58-L65][g-claims]), and golang-jwt v5.0.0 rounds timestamps to `TimePrecision`, which is 1 second by default.
 - **Impact:** a refresh within the same second returns the same access token, so the "old" token stays valid. Found while testing this port; the Go code behaves the same way.
 - **Fix:** every token gets a random `jti` claim.
 - **Test:** [`test_jwt_consecutive_tokens_differ_within_same_second`][t-jwt]
+
+> **TH:** claims ใน Go มีแค่ user id กับ timestamp และ `golang-jwt v5.0.0` ปัดเวลาเป็นวินาที (`TimePrecision` = 1s) ทำให้ถ้า refresh ภายในวินาทีเดียวกันจะได้ token เดิมทุก byte ส่งผลให้ token เก่ายังใช้ได้ต่อ — แก้โดยใส่ random `jti` claim ในทุก token
 
 ### 9. Logout reports the wrong error code
 
@@ -121,12 +137,16 @@ Ordered by impact. Under each issue, "Test" names the test that fails if the fix
 - **Fix:** returns `users-004`.
 - **Test:** [`test_auth_profile_refresh_and_logout_lifecycle`][t-api]
 
+> **TH:** ใน Go เมื่อ body ของ `/users/logout` ผิดรูปแบบ ดันตอบ `trace_id` เป็น `users-003` (ของ refresh token) แทนที่จะเป็นของ logout ทำให้ client แยก error ไม่ออก — แก้เป็น `users-004`
+
 ### 10. The token issuer keeps its spaces (cosmetic)
 
 - **Where in Go:** the result of `strings.Replace` is discarded ([JWTAuthentication.go#L91][g-issuer]).
 - **Impact:** the `iss` claim is `golang first api app` instead of the intended `golang-first-api-app`.
 - **Fix:** the issuer is the lower-cased app name with spaces replaced by `-`.
 - **Test:** [`test_jwt_sign_and_parse_access_and_refresh_claims`][t-jwt]
+
+> **TH:** ใน Go เรียก `strings.Replace` แล้วไม่ได้เก็บค่าที่คืนกลับมา ทำให้ `iss` claim ยังมีช่องว่าง (`golang first api app`) แทนที่จะเป็น `golang-first-api-app` — แก้ให้แปลงเป็นตัวพิมพ์เล็กและแทนช่องว่างด้วย `-` (และ verify `issuer` ตอน decode ด้วย)
 
 ### Extra safety checks (not bugs in the original)
 
@@ -138,7 +158,14 @@ Ordered by impact. Under each issue, "Test" names the test that fails if the fix
 
 ## 3. Kept on purpose
 
-> **TH:** สิ่งที่ตั้งใจทำให้เหมือน Go เพื่อให้ client เดิมใช้ต่อได้ ถึงแม้จะออกแบบใหม่ได้ดีกว่า เช่น error code ที่สะกดผิด, email ซ้ำตอบ 500, login ได้ทีละ session และ bcrypt cost 10 (password hash เดิมจาก database ของ Go ยังใช้ได้)
+> **TH:** 6 พฤติกรรมที่ตั้งใจคงไว้เหมือน Go เพื่อให้ client เดิมใช้ต่อได้ (แม้จะออกแบบใหม่ได้ดีกว่า):
+>
+> - คง error code และข้อความเดิม รวมคำสะกดผิด (`middlware-001`, `middlware-002`, `"rotuer not found"`)
+> - คงรูปแบบ response เดิม (สำเร็จคืน payload ตรง ๆ / error คืน `{"trace_id", "message"}`)
+> - คง `POST /api/v1/users/profile` ตาม Go และเพิ่ม `GET` ใน path เดียวกันให้เรียกสะดวกขึ้น
+> - email ซ้ำยังคงตอบ `500` เหมือน Go (ปกติควรเป็น `409 Conflict`)
+> - login ได้ทีละ 1 active session ต่อ user (login ใหม่จะแทนที่ token เดิม)
+> - hash password ด้วย bcrypt cost 10 เพื่อให้อ่าน password hash เดิมจาก database ของ Go ได้
 
 These follow the Go behaviour so that existing clients keep working, even where I would design it differently:
 
@@ -151,7 +178,16 @@ These follow the Go behaviour so that existing clients keep working, even where 
 
 ### Small differences a Go client could notice
 
-> **TH:** จุดต่างเล็กน้อยที่ client ของ Go อาจสังเกตเห็น ส่วนใหญ่เป็นการแก้ให้ถูกต้อง เช่น `code` เป็น 200 แทน 0, ชื่อ field ของ `user-permissions`, register ต้องส่ง field ครบ, schema แสดงชื่อ column จริง และ error message ที่อ่านเข้าใจง่ายขึ้น
+> **TH:** 8 จุดต่างเล็กน้อยที่ client ของ Go อาจสังเกตเห็น (ส่วนใหญ่เป็นการแก้ให้ถูกต้องขึ้น):
+>
+> - `code` ใน data response เป็น `200` (Go ไม่ได้เซ็ตจึงเป็น `0` ตลอด)
+> - แถวของ `user-permissions` ใช้ key `id` และ `user_id` (Go คืน `ID`, `UserId` และ object `user` ว่าง ๆ) ส่วน `users` เหมือนเดิม
+> - `register` บังคับส่งครบ 4 field ไม่เช่นนั้นตอบ `400` พร้อมชื่อ field ที่ขาด (Go ยอมสร้าง user ด้วยค่าว่าง)
+> - `describe` และ `data_schema` แสดงชื่อ column จริง (Go คืนชื่อว่าง `{"name": "", "type": "user-entity"}`)
+> - `logout` ที่ body ผิดรูปแบบตอบ `users-004` แทน `users-003` (ข้อ 9)
+> - error message ชัดขึ้น: email ซ้ำตอบ `"email already exists"` แทน DB error ดิบ และ login ไม่เจอ email ตอบ `"user not found"` แทน `"record not found"`
+> - ย้ายหน้า API docs จาก `/swagger/` ไป `/docs` (สร้างอัตโนมัติโดย FastAPI)
+> - เปลี่ยน prefix ของ environment variable จาก `GOAPP_` เป็น `APP_` (ดูรายการครบที่ [API.md](API.md#settings))
 
 Everything else in the API is unchanged. These are the differences:
 

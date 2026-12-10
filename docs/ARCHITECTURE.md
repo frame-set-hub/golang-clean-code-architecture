@@ -57,7 +57,14 @@ frontend/                       React app (bonus), tests in frontend/src/test/
 
 ## 3. Follow one request: `POST /api/v1/users/login`
 
-> **TH:** ตัวอย่าง request login หนึ่งครั้ง: วิ่งจาก Router (layer ③) เข้าไปที่ UserUsecase (layer ②) แล้วออกไปที่ Repository (layer ③) เพื่อคุยกับ database จากนั้นส่งผลกลับ ถ้า email หรือ password ผิด use case จะ raise error ของ domain และ layer HTTP เป็นคนแปลงเป็น `400 users-002` สีของกล่องตรงกับรูป layer ด้านบน
+> **TH:** ไล่ลำดับ request `POST /api/v1/users/login` ทั้ง 6 ขั้น (สีกล่องตรงกับรูป layer ด้านบน):
+>
+> 1. **Router** (`interface/handlers/fastapi/user.py`): รับ request และให้ FastAPI validate JSON เข้า `UserLoginRequest` ถ้า body ผิดตอบ `400 users-002` ทันทีก่อนถึง business logic
+> 2. **Dependency injection** (`dependencies.py`): `Depends(get_user_usecase)` เปิด database session ราย request ห่อด้วย `PostgresUserRepository` แล้วประกอบ `UserUsecase` ร่วมกับ JWT service และ password hasher ที่สร้างไว้ครั้งเดียวใน `create_app()` (`main.py`)
+> 3. **UserUsecase** (`user_usecase.py`): ดึง user ตาม email, ตรวจ bcrypt hash, sign access + refresh token แล้วบันทึก (1 active session ต่อ user) โดยเห็นแค่ interface จึง test ด้วยของปลอมได้
+> 4. **UserRepository** (`PostgresUserRepository`): จุดเดียวใน flow นี้ที่คุยกับ PostgreSQL ผ่าน SQLAlchemy
+> 5. **Response**: คืน `UserLoginResponse` ผ่าน `response_model` ซึ่ง `UserEntity` ไม่มี field `password` จึงไม่เสี่ยงหลุด password hash
+> 6. **Error path**: ถ้า email/password ผิด use case จะ raise `InvalidCredentialsError` (domain error เปล่า) แล้วให้ HTTP layer แปลงเป็น `400 {"trace_id": "users-002", "message": "password is invalid"}`
 
 ![Login request flow through Router, UserUsecase, UserRepository and PostgreSQL](images/login-flow.png)
 
@@ -109,7 +116,12 @@ Box colours match the layer diagram: blue is ③ interface, green is ② use cas
 
 ## 6. How to add a new model
 
-> **TH:** เพิ่ม model ใหม่ได้ใน 4 ขั้น: สร้าง model, ลงทะเบียนใน `CRUD_MODELS`, สร้าง table แล้ว API `/api/v1/data/<slug>/` ก็ใช้ได้ทันที ฝั่ง frontend สร้าง column จาก schema ที่ API ส่งมาเอง จึงเพิ่มแค่ชื่อ slug ใน dropdown
+> **TH:** เพิ่ม model ใหม่ได้ใน 4 ขั้น:
+>
+> 1. สร้าง class ใน `app/domain/models/` (SQLAlchemy สำหรับ PostgreSQL หรือ Pydantic สำหรับ MongoDB) พร้อมประกาศ 4 attribute: `table_name` (ชื่อตาราง/collection), `datasource` (`POSTGRESQL`/`MONGODB`), `crud_exposed` (เปิดให้เรียกผ่าน `/api/v1/data/...` หรือไม่), และ `hidden_fields` (column ลับที่ห้ามคืนออก API)
+> 2. นำไปลงทะเบียนใน `CRUD_MODELS` ที่ `app/config/crud_models.py`
+> 3. ถ้าเป็น PostgreSQL ให้ run migration: `uv run python -m app.infrastructure.database.postgres.migrate`
+> 4. API `/api/v1/data/<slug>/`, `/<slug>/{id}` และ `/<slug>/describe` จะพร้อมใช้งานทันที (slug แปลง `_` เป็น `-` เช่น `user_permissions` → `user-permissions`) ส่วน frontend สร้าง column/filter จาก `data_schema` อัตโนมัติ แค่เพิ่ม slug ใน `EXPOSED_SLUGS` (`frontend/src/types/api.ts`)
 
 1. Create the model in `app/domain/models/`: a SQLAlchemy class for PostgreSQL, or a Pydantic class for MongoDB (see `SampleMongoItem` in [`tests/usecase/test_crud_usecase_mongo.py`](../tests/usecase/test_crud_usecase_mongo.py)). Declare:
    - `table_name = "your_table"` (the table or collection name)
@@ -124,7 +136,12 @@ The frontend's data browser builds its columns and filters from the `data_schema
 
 ## 7. Tests
 
-> **TH:** test ทั้งหมด run ได้โดยไม่ต้องมี database: backend 30 ตัว (unit, usecase, api บน SQLite) และ frontend 12 ตัว (Vitest) นอกจากนี้ได้ทดสอบ end-to-end บน PostgreSQL 15 ผ่าน docker compose และใน browser จริงแล้ว
+> **TH:** test ทั้งหมด 42 ตัว run ได้โดยไม่ต้องมี database แบ่งเป็น 4 ชุด (และทดสอบ end-to-end บน PostgreSQL 15 ผ่าน `docker compose`, nginx proxy และ browser จริงแล้ว):
+>
+> - **Unit (19)** (`tests/unit/`): กฎ JWT, bcrypt, slug/schema helper, type-check ของ filter และกรอง field ขาเขียน, กฎ import ครบทุก layer
+> - **Use case (4)** (`tests/usecase/`): business rule ด้วย in-memory repository ปลอม และฝั่ง MongoDB (รวม write sanitization) ด้วย `mongomock`
+> - **API (7)** (`tests/api/`): HTTP flow เต็มรูปแบบบน in-memory SQLite (register, login, profile, refresh, logout, CRUD, token uniqueness, error format)
+> - **Frontend (12)** (`frontend/src/test/`): API client (refresh token + กัน concurrent `401` retry), หน้า login/register, redirect เมื่อยังไม่ login, logout, และ data browser (pagination, reset state เมื่อเปลี่ยน history, กัน stale response)
 
 | Suite | Folder | What it covers | Needs a database? |
 |---|---|---|---|
