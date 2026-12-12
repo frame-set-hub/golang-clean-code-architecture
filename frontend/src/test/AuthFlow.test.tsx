@@ -93,4 +93,33 @@ describe('auth flow', () => {
     expect(getSession().access).toBeNull()
     expect(localStorage.getItem('clean_arch_auth_session')).toBeNull()
   })
+
+  it('shows inline validation errors on empty fields and invalid email without silent browser blocking', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse(400, {
+        trace_id: 'users-001',
+        message: 'email pattern is invalid',
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    renderAt('/register')
+
+    await user.click(screen.getByRole('button', { name: /register/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /please fill in all required fields/i,
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(/email/i), 'frame')
+    await user.type(screen.getByLabelText(/first name/i), 'Frame')
+    await user.type(screen.getByLabelText(/last name/i), 'Dev')
+    await user.type(screen.getByLabelText(/password/i), 'secret123')
+    await user.click(screen.getByRole('button', { name: /register/i }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('email pattern is invalid')
+    expect(alert).toHaveTextContent('users-001')
+  })
 })

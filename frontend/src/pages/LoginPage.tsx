@@ -27,9 +27,14 @@ export function LoginPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !password) {
+      setError({ message: 'Please enter your email and password.' })
+      return
+    }
     setSubmitting(true)
     try {
-      await login({ email, password })
+      await login({ email: trimmedEmail, password })
       navigate('/data', { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
@@ -64,7 +69,7 @@ export function LoginPage() {
           />
         ) : null}
 
-        <form className="form-stack" onSubmit={(e) => void handleSubmit(e)}>
+        <form className="form-stack" noValidate onSubmit={(e) => void handleSubmit(e)}>
           <div className="field-group">
             <label htmlFor="login-email">Email</label>
             <input

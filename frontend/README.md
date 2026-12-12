@@ -2,7 +2,7 @@
 
 A small React app on top of the API: register, log in, view your profile, and browse the data exposed by the generic CRUD endpoints.
 
-> **สรุปสั้น (TH):** web app ขนาดเล็กที่ต่อกับ API: สมัคร, login, ดู profile และเปิดดูข้อมูลผ่าน generic CRUD endpoint เขียนด้วย React + TypeScript มี test 12 ตัว และ refresh token ให้อัตโนมัติเมื่อ access token หมดอายุ
+> **สรุปสั้น (TH):** web app ขนาดเล็กที่ต่อกับ API: สมัคร, login, ดู profile และเปิดดูข้อมูลผ่าน generic CRUD endpoint เขียนด้วย React + TypeScript มี test 14 ตัว และ refresh token ให้อัตโนมัติเมื่อ access token หมดอายุ
 
 ## Run
 
@@ -18,7 +18,7 @@ npm ci
 npm run dev        # http://localhost:5173, /api is proxied to http://127.0.0.1:3000
 ```
 
-Checks: `npm run typecheck`, `npm run lint`, `npm test` (12 tests), `npm run build`.
+Checks: `npm run typecheck`, `npm run lint`, `npm test` (14 tests), `npm run build`.
 
 ## Why this stack
 
@@ -50,18 +50,18 @@ frontend/
     ├── pages/          Login, Register, Profile, DataBrowser, DataDetail
     ├── types/api.ts    TypeScript types matching the API
     ├── utils/format.ts date and value formatting
-    └── test/           Vitest + Testing Library (12 tests)
+    └── test/           Vitest + Testing Library (14 tests)
 ```
 
 ## Tests
 
-> **TH:** test 12 ตัวครอบคลุม logic สำคัญของฝั่ง frontend: refresh token แล้วลองใหม่, login, register, ถูกพากลับไปหน้า login เมื่อยังไม่ได้ login, logout และ data browser ทุกตัว mock `fetch` จึงไม่ต้อง run backend
+> **TH:** test 14 ตัวครอบคลุม logic สำคัญของฝั่ง frontend: refresh token แล้วลองใหม่, login, register, ถูกพากลับไปหน้า login เมื่อยังไม่ได้ login, logout และ data browser ทุกตัว mock `fetch` จึงไม่ต้อง run backend
 
 | File | What it checks |
 |---|---|
 | [`apiClient.test.ts`](src/test/apiClient.test.ts) | Adds the Bearer token; on `401` refreshes once and retries (including concurrent `401`s); clears the session when the refresh fails |
-| [`LoginPage.test.tsx`](src/test/LoginPage.test.tsx) | Shows the backend's error message and `trace_id`; goes to the data browser after login |
-| [`AuthFlow.test.tsx`](src/test/AuthFlow.test.tsx) | Protected pages redirect to login without a session; register then login with the email filled in; logout revokes the refresh token and clears the session |
+| [`LoginPage.test.tsx`](src/test/LoginPage.test.tsx) | Inline validation for empty fields; shows the backend's error message and `trace_id` (including non-email input); goes to the data browser after login |
+| [`AuthFlow.test.tsx`](src/test/AuthFlow.test.tsx) | Protected pages redirect to login without a session; inline validation and invalid-email backend errors on register; register then login with the email filled in; logout revokes the refresh token and clears the session |
 | [`DataBrowserPage.test.tsx`](src/test/DataBrowserPage.test.tsx) | Builds the table columns from `data_schema.fields`; pagination; resets page/filters across history navigation and ignores stale responses |
 
 All tests mock `fetch`, so they run without the backend.

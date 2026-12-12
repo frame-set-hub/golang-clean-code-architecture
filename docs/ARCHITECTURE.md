@@ -136,19 +136,19 @@ The frontend's data browser builds its columns and filters from the `data_schema
 
 ## 7. Tests
 
-> **TH:** test ทั้งหมด 42 ตัว run ได้โดยไม่ต้องมี database แบ่งเป็น 4 ชุด (และทดสอบ end-to-end บน PostgreSQL 15 ผ่าน `docker compose`, nginx proxy และ browser จริงแล้ว):
+> **TH:** test ทั้งหมด 44 ตัว run ได้โดยไม่ต้องมี database แบ่งเป็น 4 ชุด (และทดสอบ end-to-end บน PostgreSQL 15 ผ่าน `docker compose`, nginx proxy และ browser จริงแล้ว):
 >
 > - **Unit (19)** (`tests/unit/`): กฎ JWT, bcrypt, slug/schema helper, type-check ของ filter และกรอง field ขาเขียน, กฎ import ครบทุก layer
 > - **Use case (4)** (`tests/usecase/`): business rule ด้วย in-memory repository ปลอม และฝั่ง MongoDB (รวม write sanitization) ด้วย `mongomock`
 > - **API (7)** (`tests/api/`): HTTP flow เต็มรูปแบบบน in-memory SQLite (register, login, profile, refresh, logout, CRUD, token uniqueness, error format)
-> - **Frontend (12)** (`frontend/src/test/`): API client (refresh token + กัน concurrent `401` retry), หน้า login/register, redirect เมื่อยังไม่ login, logout, และ data browser (pagination, reset state เมื่อเปลี่ยน history, กัน stale response)
+> - **Frontend (14)** (`frontend/src/test/`): API client (refresh token + กัน concurrent `401` retry), หน้า login/register (รวม inline validation), redirect เมื่อยังไม่ login, logout, และ data browser (pagination, reset state เมื่อเปลี่ยน history, กัน stale response)
 
 | Suite | Folder | What it covers | Needs a database? |
 |---|---|---|---|
 | Unit (19) | [`tests/unit/`](../tests/unit) | JWT rules, bcrypt, slug and schema helpers, filter type and write-field checks, the architecture import rules | No |
 | Use case (4) | [`tests/usecase/`](../tests/usecase) | Business rules with fake in-memory repositories; the MongoDB path (including write sanitization) with `mongomock` | No |
 | API (7) | [`tests/api/`](../tests/api) | Full HTTP flow: register, login, profile, refresh, logout, CRUD, token uniqueness, error formats | No (in-memory SQLite) |
-| Frontend (12) | [`frontend/src/test/`](../frontend/src/test) | Token refresh (including concurrent 401 guard) and retry in the API client; login and register pages; redirect to login without a session; logout; data browser (pagination, history reset, stale response guard) | No |
+| Frontend (14) | [`frontend/src/test/`](../frontend/src/test) | Token refresh (including concurrent 401 guard) and retry in the API client; login and register pages (including inline validation); redirect to login without a session; logout; data browser (pagination, history reset, stale response guard) | No |
 
 Run with `uv run pytest -q` and `cd frontend && npm test`. The full stack was also checked end-to-end with `docker compose` on PostgreSQL 15, through the nginx proxy and in a browser.
 

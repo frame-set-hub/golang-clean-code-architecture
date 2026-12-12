@@ -22,13 +22,20 @@ export function RegisterPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
+    const trimmedEmail = email.trim()
+    const trimmedFirstName = firstName.trim()
+    const trimmedLastName = lastName.trim()
+    if (!trimmedEmail || !trimmedFirstName || !trimmedLastName || !password) {
+      setError({ message: 'Please fill in all required fields.' })
+      return
+    }
     setSubmitting(true)
     try {
       const created = await register({
-        email,
+        email: trimmedEmail,
         password,
-        first_name: firstName,
-        last_name: lastName,
+        first_name: trimmedFirstName,
+        last_name: trimmedLastName,
       })
       navigate('/login', {
         replace: true,
@@ -66,7 +73,7 @@ export function RegisterPage() {
           />
         ) : null}
 
-        <form className="form-stack" onSubmit={(e) => void handleSubmit(e)}>
+        <form className="form-stack" noValidate onSubmit={(e) => void handleSubmit(e)}>
           <div className="field-group">
             <label htmlFor="register-email">Email</label>
             <input

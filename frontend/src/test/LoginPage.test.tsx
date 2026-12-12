@@ -82,4 +82,39 @@ describe('LoginPage', () => {
       expect(screen.getByText('Data Landing')).toBeInTheDocument()
     })
   })
+
+  it('shows inline error for empty fields and surfaces backend error for non-email input', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse(400, {
+        trace_id: 'users-002',
+        message: 'user not found',
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /please enter your email and password/i,
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(/email/i), 'frame')
+    await user.type(screen.getByLabelText(/password/i), 'secret123')
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('user not found')
+    expect(alert).toHaveTextContent('users-002')
+  })
 })
